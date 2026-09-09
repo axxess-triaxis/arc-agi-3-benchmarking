@@ -467,7 +467,7 @@ class BenchmarkingAgent(Agent):
 
     def _write_run_meta(self) -> None:
         path = os.path.join(self.run_dir, "run_meta.json")
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             exclude = {"runtime"} if self.run_record.runtime is None else None
             f.write(self.run_record.model_dump_json(indent=2, exclude=exclude))
 
@@ -493,10 +493,10 @@ class BenchmarkingAgent(Agent):
                     if hasattr(response, "model_dump")
                     else repr(response)
                 )
-            with open(filename, "w") as f:
+            with open(filename, "w", encoding="utf-8") as f:
                 json.dump(raw, f, indent=2, default=str)
         except Exception as exc:
-            with open(filename, "w") as f:
+            with open(filename, "w", encoding="utf-8") as f:
                 if self._continuous_conversation:
                     f.write(
                         "Failed to serialize redacted diagnostic response: "
@@ -513,7 +513,7 @@ class BenchmarkingAgent(Agent):
         self.run_record.total_usage = self.run_record.total_usage + step.usage
         self.run_record.total_steps = self.step_counter
         filename = os.path.join(self.run_dir, f"step_{self.step_counter:03d}.json")
-        with open(filename, "w") as f:
+        with open(filename, "w", encoding="utf-8") as f:
             exclude = {
                 field
                 for field in ("request_record", "state_transition")

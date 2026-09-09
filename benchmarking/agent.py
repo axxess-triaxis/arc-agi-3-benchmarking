@@ -308,6 +308,26 @@ class BenchmarkingAgent(Agent):
         indices = [round(i * (n - 1) / (target - 1)) for i in range(target)]
         return [frame_grids[i] for i in indices]
 
+    @staticmethod
+    def _render_row(row: list[int]) -> str:
+        """One hex character per cell (ARC-AGI-3 grid values are always
+        0-15) instead of the Python list literal `str(row)` gives (e.g.
+        "[0, 1, 2, ...]"). Confirmed live: a single 64x64 grid rendered
+        the old way alone estimates at ~12,900 tokens -- already over
+        Groq's free-tier 8,000/min cap on the very first turn, before any
+        conversation history exists to trim (this harness's own
+        `_trim_to_fit_context` only drops OLDER turns; it can't shrink
+        the current turn's own frame). Hex cuts per-row overhead from
+        ~3.5 chars/cell (digits + ", ") to exactly 1, and per the class's
+        own `ESTIMATED_CHARS_PER_TOKEN` comment ("close to 1 char per
+        token"), that's a proportional token reduction, not just a
+        cosmetic shorter string. Falls back to the original list
+        rendering for any out-of-range value rather than silently
+        corrupting the grid a model is meant to reason over exactly."""
+        if all(0 <= v <= 15 for v in row):
+            return "".join(f"{v:x}" for v in row)
+        return str(row)
+
     def build_frame_content(self, latest_frame: FrameData) -> str:
         frames = self.interpolate_frames(latest_frame.frame)
 
@@ -326,7 +346,7 @@ class BenchmarkingAgent(Agent):
                 self._level_just_advanced = False
 
             frame_lines.append(f"Frame {i}:")
-            frame_lines.extend(f"  {row}" for row in frame)
+            frame_lines.extend(f"  {self._render_row(row)}" for row in frame)
 
             parts.append("\n".join(frame_lines))
 

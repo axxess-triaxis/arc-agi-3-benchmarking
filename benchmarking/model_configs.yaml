@@ -29,6 +29,75 @@
     max_completion_tokens: 2_000
   pricing: {}
 
+- id: "groq-allam-2-7b"
+  agent:
+    MAX_ACTIONS_BASELINE_MULTIPLIER: 5.0
+    # allam-2-7b's Groq free-tier cap is 6,000 tokens/minute (lower than
+    # gpt-oss-120b's 8,000) -- confirmed live 2026-09-09 on the AGI-2 static
+    # benchmark. Same MAX_ANIMATION_FRAMES=1 fix applies: a fresh turn's own
+    # frame dump alone can exceed the cap before any trimming logic runs.
+    MAX_CONTEXT_LENGTH: 6_000
+    MAX_ANIMATION_FRAMES: 1
+  runtime:
+    sdk: "openai-python"
+    api: "chat_completions"
+    state: "manual_rolling"
+  client:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+  request:
+    model: "allam-2-7b"
+    max_completion_tokens: 2_000
+  pricing: {}
+
+- id: "groq-gpt-oss-20b"
+  agent:
+    MAX_ACTIONS_BASELINE_MULTIPLIER: 5.0
+    # Same shape as groq-gpt-oss-120b (which works mechanically for game
+    # turns -- 18 real actions taken 2026-09-09, only stopped by daily quota).
+    # gpt-oss-20b is a distinct model with its own separate 200,000 TPD
+    # daily quota pool, tried here specifically because gpt-oss-120b's own
+    # pool is exhausted for today.
+    MAX_CONTEXT_LENGTH: 8_000
+    MAX_ANIMATION_FRAMES: 1
+  runtime:
+    sdk: "openai-python"
+    api: "chat_completions"
+    state: "manual_rolling"
+  client:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+  request:
+    model: "openai/gpt-oss-20b"
+    max_completion_tokens: 2_000
+  pricing: {}
+
+- id: "groq-qwen3-8-27b"
+  agent:
+    MAX_ACTIONS_BASELINE_MULTIPLIER: 5.0
+    # Real context window is 131,042 tokens (confirmed via Groq's model API,
+    # 2026-09-09) -- much larger than allam-2-7b's 4096, so a single game
+    # frame fits easily. The real constraint here is different: qwen3.8-27b
+    # has its own output-tokens-per-minute cap of 1,000 (separate from the
+    # model's overall token budget), so max_completion_tokens below is kept
+    # small -- a game action choice needs far less output than a solved grid.
+    # Also: qwen3.8-27b is Groq's non-reasoning Qwen3 variant (answers
+    # directly, no <think> block) -- qwen3.6-27b is the reasoning variant and
+    # should not be used here for the same reason gpt-oss-120b struggles.
+    MAX_CONTEXT_LENGTH: 100_000
+    MAX_ANIMATION_FRAMES: 1
+  runtime:
+    sdk: "openai-python"
+    api: "chat_completions"
+    state: "manual_rolling"
+  client:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+  request:
+    model: "qwen/qwen3.8-27b"
+    max_completion_tokens: 300
+  pricing: {}
+
 - id: "openai-gpt-5.4-openrouter"
   agent:
     MAX_ACTIONS_BASELINE_MULTIPLIER: 5.0
